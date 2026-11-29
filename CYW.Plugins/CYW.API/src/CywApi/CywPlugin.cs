@@ -1,5 +1,7 @@
 using System;
+using CywApi.Core.Printing;
 using CywApi.Modules;
+using CywApi.Printing;
 using LabApi.Features;
 using LabApi.Loader.Features.Plugins;
 using LabApi.Loader.Features.Plugins.Enums;
@@ -42,10 +44,17 @@ public sealed class CywPlugin : Plugin<CywConfig>
     {
         Instance = this;
 
+        var printerValidation = PrinterSettingsValidator.Validate(Config.Printer.ToSettings());
+        if (printerValidation.WarningMessage != null)
+            CywLog.WritePrinterDiagnostic(PrinterLogLevel.Warn, printerValidation.WarningMessage);
+
         CywLog.Info($"&6CYW's API &fv{CywVersion.Display} &7starting (LabAPI {LabApiProperties.CurrentVersion})...");
 
         CywModuleManager.Register(new CompatibilityModule());
         CywModuleManager.Register(new PatchingModule());
+        if (printerValidation.Mode == PrinterMode.Stdout)
+            CywModuleManager.Register(new PrinterModule(printerValidation));
+
         CywModuleManager.EnableAll();
 
         CywLog.Info($"&aCYW's API v{CywVersion.Display} enabled.");

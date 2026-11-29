@@ -1,6 +1,9 @@
+using System;
 using System.Diagnostics;
 using CywApi.Core.Colors;
 using CywApi.Core.Logging;
+using CywApi.Core.Printing;
+using CywApi.Printing;
 using LabApi.Features.Console;
 
 namespace CywApi;
@@ -18,17 +21,58 @@ public static class CywLog
         if (CywPlugin.Instance?.Config?.Debug != true)
             return;
 
-        Logger.Debug(Format(message));
+        Write(PrinterLogLevel.Debug, message);
     }
 
     /// <summary>Writes an informational line.</summary>
-    public static void Info(string message) => Logger.Info(Format(message));
+    public static void Info(string message) => Write(PrinterLogLevel.Info, message);
 
     /// <summary>Writes a warning line.</summary>
-    public static void Warn(string message) => Logger.Warn(Format(message));
+    public static void Warn(string message) => Write(PrinterLogLevel.Warn, message);
 
     /// <summary>Writes an error line.</summary>
-    public static void Error(string message) => Logger.Error(Format(message));
+    public static void Error(string message) => Write(PrinterLogLevel.Error, message);
+
+    /// <summary>
+    /// Formats once, offers the CYW-owned record to the optional router, and otherwise uses the
+    /// exact pre-Printer LabAPI Logger mapping. Direct success suppresses the Logger mirror.
+    /// </summary>
+    private static void Write(PrinterLogLevel level, string message)
+    {
+        var formatted = Format(message);
+        var useColors = CywPlugin.Instance?.Config?.Log.UseColors == true;
+        if (!CywConsoleRouter.TryWrite(level, formatted, useColors))
+            WriteDirectLogger(level, formatted);
+    }
+
+    /// <summary>
+    /// Emits Printer diagnostics directly through LabAPI Logger, bypassing the router so failure,
+    /// bypass, validation, and startup warnings cannot recurse through a failed sink.
+    /// </summary>
+    internal static void WritePrinterDiagnostic(PrinterLogLevel level, string message) =>
+        WriteDirectLogger(level, Format(message));
+
+    /// <summary>Writes an already formatted record through the original LabAPI level mapping.</summary>
+    internal static void WriteDirectLogger(PrinterLogLevel level, string formattedMessage)
+    {
+        switch (level)
+        {
+            case PrinterLogLevel.Debug:
+                Logger.Debug(formattedMessage);
+                break;
+            case PrinterLogLevel.Info:
+                Logger.Info(formattedMessage);
+                break;
+            case PrinterLogLevel.Warn:
+                Logger.Warn(formattedMessage);
+                break;
+            case PrinterLogLevel.Error:
+                Logger.Error(formattedMessage);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(level), level, "Unknown Printer log level.");
+        }
+    }
 
     /// <summary>
     /// Escapes every control character in an untrusted data string — including LF and CR —
