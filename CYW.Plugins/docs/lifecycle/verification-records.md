@@ -1,6 +1,6 @@
 # 验证记录（Verification Records）
 
-> 文档编号：**CYWS-VR-001** ｜ 更新：2026-11-23
+> 文档编号：**CYWS-VR-001** ｜ 更新：2026-11-29
 > 格式说明：每条记录含 **ID / 方法 / 环境 / 命令或步骤 / 结果 / 证据摘录 / 结论**。
 > 方法图例：T 单测 ｜ D 实机演示 ｜ R 审查 ｜ A 分析。需求映射见 `requirements.md`。
 
@@ -351,3 +351,20 @@
 - **UNVERIFIED**：`NorthwoodLib.ActionDispatcher` 是否在特定条件下 inline 执行；该未决项不影响 NO-GO，因为正常输出分叉及 listener 调度边界已由上述 IL 证实。
 - **映射**：PRN-S1；本记录仅归档 IL 评审及路线收窄，不表示 Printer 已实现、已登记需求或批准编码。
 - **结论**：⛔ **NO-GO（全局接管/全局 AddLog 替换）**；后续仅允许沿 CYW 自有输出的有界路线继续需求与设计工作。
+
+## VR-024 PRN-A：Printer Core/config 薄切片与独立复评（T/R）— 2026-11-29
+
+- **范围**：PRN-A 仅实现 Core settings/validation/route/formatter、`CywConfig` 的 null-safe Printer 分区及对应测试。未实现运行时 adapter、module 或任何 `Console` 调用；未新增 Harmony、程序集、依赖、队列或协程。本记录不构成整个 Printer 特性的运行时验收。
+- **最终构建与测试（PRNC-T-001，Commander 独立复跑）**：Release 强制重建 **0 警告 / 0 错误**；全量测试 **130/130 通过**，即原有 **45** 个测试加 PRN-A 新增 **85** 个测试。
+- **最终候选 SHA256**：
+  - `0CywApi.dll`：`057921C41C956190779D05544740DD61975627BE8DC7BF06A7FB177CAA0711E1`
+  - `CywApi.Core.dll`：`5D0F4992644FB031F18F87858CA67EACEBA0801F7D63421E355DAF65D94D544B`
+- **覆盖率（PRNC-T-007）**：Cobertura 证据 `%TEMP%\opencode\prn-a-review-coverage\cd6fb1bf-350d-4d85-b054-adc0ba09c2b7\coverage.cobertura.xml`；Core 行覆盖 **295/295 = 100%**，分支覆盖 **183/185 = 98.9189%**。新棘轮已写入 `CONSTRAINTS.md`，不得下降。
+- **变异抽查（PRNC-T-008）**：对 continuation-prefix 注入临时变异后，测试结果为 **Failed 6 / Passed 119 / Total 125**，证明测试捕获目标缺陷。随后源码逐字节恢复，强制重建 **0 警告 / 0 错误**并全量复绿；复评修复新增五个回归用例后最终总数为 **130**。最终 `TEMP` 标记扫描为 **0**。
+- **独立复评（R）**：初审裁决 **changes-required**：
+  - **F-01**：`assemblyName` 可注入前缀/控制内容。最终 formatter 使用 `ControlCharFilter.EscapeData(assemblyName)` 净化来源；已闭环。
+  - **F-02**：显式 null 分区的告警来源丢失。最终来源链为 `CywConfig.Printer -> PrinterSection.FromNullable -> ToSettings -> PrinterSettingsValidator -> NullSectionRestored`；`PrinterSection` 恰好有五个 public serialized properties，显式 null 标记仅为 internal；已闭环。
+  - 编码者针对两项发现新增五个回归用例。后续独立复评裁决 **approve**，无剩余发现，F-01/F-02 均关闭，PRN-B 可以开始。
+- **运行时排除 / UNVERIFIED**：PRN-A **未执行目标服务器演示**。YAML 运行时 round-trip、Logger 实际告警发射、module/sink 生命周期、终端渲染及**全部 PRNC-D 场景**均未验证；不得把 Core 返回的告警类别/文本当作 Logger 已输出，也不得把 formatter 结果当作终端已正确显示。
+- **映射**：CYWS-PRN-018（PRNC-T-001..008 离服门禁）；其余 PRN 需求仅按 `requirements.md` 登记部分 Core 证据，整体继续等待运行时接入与验收。
+- **结论**：✅ **PRN-A 离服构建、测试、覆盖率、变异门禁及独立复评通过**；Printer 运行时特性与发布仍未验收。

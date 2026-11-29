@@ -1,6 +1,6 @@
 # Constraints（质量护栏）
 
-> 最后评审：**2026-11-15**（质量加固战役 QA 更新）｜配套过程框架见 [`docs/lifecycle/`](docs/lifecycle/)
+> 最后评审：**2026-11-29**（PRN-A Core/config 离服验证与独立复评，VR-024）｜配套过程框架见 [`docs/lifecycle/`](docs/lifecycle/)
 > 规则：撰写代码前阅读本文件；**不得为了让某个改动通过而弱化本文件**。
 > 收紧（提升标准）应保持安静；放松（降低标准）必须显式评审并登记。
 
@@ -19,9 +19,9 @@
 | 维度 | 规则 | 检查命令 | 运行时机 |
 |---|---|---|---|
 | 构建 | 0 警告 0 错误 | `dotnet build CywApi.slnx -c Release --no-incremental` | 每次改动 |
-| 单元测试 | 全部通过且数量不得下降（当前 **45**） | `dotnet test "CYW.Plugins/tests/CywApi.Tests" -c Release` | 每次改动 |
-| Core 行覆盖率 | 不得低于实测（当前 **100%**，113/113） | `dotnet test ... --collect:"XPlat Code Coverage"` + 解析 cobertura | 任务结束 |
-| Core 分支覆盖率 | 不得低于实测（当前 **97.83%**，90/92） | 同上 | 任务结束 |
+| 单元测试 | 全部通过且数量不得下降（当前 **130**） | `dotnet test "CYW.Plugins/tests/CywApi.Tests" -c Release` | 每次改动 |
+| Core 行覆盖率 | 不得低于实测（当前 **100%**，295/295） | `dotnet test ... --collect:"XPlat Code Coverage"` + 解析 cobertura | 任务结束 |
+| Core 分支覆盖率 | 不得低于实测（当前 **98.9189%**，183/185） | 同上 | 任务结束 |
 | 依赖漏洞（外部） | 无 High/Critical | `dotnet list CywApi.slnx package --vulnerable --include-transitive` | 发布前/CI |
 | 实机演示（外部） | 每个基线必须有真实服务器演示证据 | `LocalAdmin` 冒烟流程（见 `CYW.Plugins/docs/dev/test-server.md`） | 每个检查点 |
 | 发布包 | 每个基线产出一个可部署 zip | `pwsh "CYW.Plugins/packaging.ps1"` → `dist/CYW-Plugins.zip` | 每个检查点 |
@@ -29,17 +29,17 @@
 
 > 环境前置：`$env:SL_REFERENCES = '<服务端>\SCPSL_Data\Managed'`
 
-## 实测记录（棘轮基准；基线 2026-11-08，2026-11-15 更新）
+## 实测记录（棘轮基准；基线 2026-11-08，2026-11-15、2026-11-29 更新）
 
 | 指标 | 当前值 | 方向 |
 |---|---|---|
-| Core 行覆盖 | 113/113 = **100%** | 不得下降 |
-| Core 分支覆盖 | 90/92 = **97.83%** | 不得下降 |
-| 单元测试数 | **45** | 不得下降 |
+| Core 行覆盖 | 295/295 = **100%** | 不得下降 |
+| Core 分支覆盖 | 183/185 = **98.9189%** | 不得下降 |
+| 单元测试数 | **130** | 不得下降 |
 | 构建警告 | **0** | 不得上升 |
 | 依赖漏洞（High+） | **0** | 不得出现 |
 
-> 已知缺口（2026-11-15 复测）：`CywPatchFilter.cs` 的 `patterns[i]?.Trim() ?? ""` null 分支 2 点未覆盖（历史遗留；补测提升时一并处理）。
+> 已知缺口（2026-11-29 PRN-A 复测，VR-024）：Core 分支覆盖仍有 **2 点**未覆盖；本轮汇总证据未逐项定位其归属，不能据此断言仍是 2026-11-15 记录的 `CywPatchFilter.cs` 分支。后续补测提升时应先定位再处理，不得以更新基线为由删除或弱化该缺口记录。
 
 ## 例外
 

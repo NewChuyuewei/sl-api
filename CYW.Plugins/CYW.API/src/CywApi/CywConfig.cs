@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CywApi.Core.Printing;
 
 namespace CywApi;
 
@@ -13,6 +14,7 @@ public sealed class CywConfig
     private LogSection _log = new();
     private PatchSection _patches = new();
     private CompatibilitySection _compatibility = new();
+    private PrinterSection _printer = new();
 
     /// <summary>Enables verbose debug logging.</summary>
     public bool Debug { get; set; } = false;
@@ -36,6 +38,18 @@ public sealed class CywConfig
     {
         get => _compatibility;
         set => _compatibility = value ?? new CompatibilitySection();
+    }
+
+    /// <summary>
+    /// CYW-owned-output options. Never null — an explicit YAML null is replaced by defaults while
+    /// its warning provenance is retained internally. Validation occurs when an enable-cycle snapshot
+    /// is created through <see cref="PrinterSection.ToSettings"/>; changes require restart.
+    /// </summary>
+    /// <remarks>Requirements: CYWS-PRN-004, CYWS-PRN-005, CYWS-PRN-006.</remarks>
+    public PrinterSection Printer
+    {
+        get => _printer;
+        set => _printer = PrinterSection.FromNullable(value);
     }
 }
 

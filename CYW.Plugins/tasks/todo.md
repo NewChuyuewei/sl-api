@@ -194,12 +194,15 @@
 - [x] 在 plan/todo/PLUGINS 记录原 M8 提前、缩减范围、无独立运行时程序集与无全局接管
 - [x] 本门禁只改文档；未创建产品/测试代码，未构建、未运行服务器、未复用 v0.1.0 QA 认证
 
-### Printer M1：Core、配置与离服验证（P0，M，依赖：M1-0）
-- [ ] **PRN-M1-1**：实现 `CywApi.Core/Printing/` 的 mode/level/settings/validator/route/formatter，并小改 `CywConfig.cs`；落实 PRN-001～008、011～012、016～018，禁止新增项目/程序集
-- [ ] **PRN-M1-2**：新增 `tests/CywApi.Tests/Printing/` validator/route/formatter 测试，执行 PRNC-T-001..008；现有 45 测试不降，Core 行 100%、分支 ≥97.83%，完成变异抽查
-- [ ] **PRN-M1-3**：审查两键 opt-in、整分区默认恢复、enable 快照、超限完整 fallback、LF/颜色/注入边界；证据全部绑定新构建，不标实现完成直至通过
+### Printer M1 / PRN-A：Core、配置与离服验证（P0，M，依赖：M1-0）✅ 已完成并获独立复评 approve，未提交
+- [x] **PRN-M1-1**：实现 `CywApi.Core/Printing/` 的 mode/level/settings/validator/route/formatter，并小改 `CywConfig.cs`；落实 PRN-A 范围内的 Core/config 行为，未新增项目/程序集
+- [x] **PRN-M1-2**：新增 `tests/CywApi.Tests/Printing/` validator/route/formatter 测试，执行 PRNC-T-001..008；最终 **130/130**（45 + 85），Core 行 **295/295 = 100%**、分支 **183/185 = 98.9189%**，完成变异抽查（VR-024）
+- [x] **PRN-M1-3**：审查两键 opt-in、整分区默认恢复、Core 快照、超限完整 fallback、LF/颜色/注入边界；F-01/F-02 已修复并各有回归证据，后续独立复评 **approve**、无剩余发现（VR-024）
 
-### Printer M2：LabAPI 接入与目标环境演示（P0，M，依赖：M1）
+> **PRN-A 验收边界**：仅离服 Core/config 薄切片通过；无运行时 adapter/module/sink、无 `Console` 调用、无目标服务器演示。YAML 运行时 round-trip、Logger 实际告警、module/sink 生命周期、终端渲染及全部 PRNC-D 场景保持 **UNVERIFIED**。
+
+### Printer M2 / PRN-B：LabAPI 接入与目标环境演示（P0，M，依赖：M1）⏳ 下一步，尚未实现
+- **下一步范围**：实现 LabAPI adapter、`disabled`/`stdout` 条件模块注册、每条记录锁内同步 direct sink，再执行运行时场景；不得把本计划写成 PRN-B 已实现或已验证。
 - [ ] **PRN-M2-1**：实现 `CywApi/Printing/` 的 `PrinterModule`、`CywConsoleRouter`、`SystemConsoleLineSink`，小改 `CywLog.cs`/`CywPlugin.cs`；落实 PRN-009～010、013～015（disabled 不注册、默认 2/2、stdout Priority 90、同步 full-line WriteLine、双启动诊断）
 - [ ] **PRN-M2-2**：执行 PRNC-D-DEFAULT-01、PRNC-D-VISIBLE-01、PRNC-D-HIDDEN-01A、PRNC-D-HIDDEN-01B、PRNC-D-ANSI-01、PRNC-D-UNICODE-01、PRNC-D-MULTI-01、PRNC-D-INJECT-01、PRNC-D-CONFIG-01、PRNC-D-LIFE-01、PRNC-D-ROUND-01；每场景记录 0.2.0 新候选精确哈希与结果
 - [ ] **PRN-M2-3**：复核默认 Logger 格式/调用映射与 LOG-005 不退化；stdout 可见性、无镜像、跨通道无顺序保证及文档限制均有证据
