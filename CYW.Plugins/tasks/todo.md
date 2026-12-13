@@ -357,3 +357,7 @@
 - **2026-12-13（PRN-C2 聚合提示重证 + FAIL-01 故障注入）**
   - ✅ 聚合绕过提示（round 1 + round 2 独立重建）与 PRNC-D-FAIL-01 已在候选 `0CywApi.dll` SHA256 `A5A5193FCAEE7CD9A81DE55F7D45992BEDF4A1349AC18EDA90D6C19A715CFE23`（HEAD `d08ce82`）上通过，证据归档 VR-025。
   - 10,000 条高容量轮（PRNC-D-VOLUME-01）仍在进行：本记录**不**表示 PRN-C 完成，也不表示 Printer 0.2.0 已发布。
+- **2026-12-13（PRN-C2 10,000 条高容量轮：PRNC-D-VOLUME-01）**
+  - ✅ 高容量轮完成并归档 VR-026：direct stdout 路线按指挥官裁决 **PASS**（10,000 条唯一记录；exactly-once、contiguity、memory、responsiveness 与 >25% 门限通过；direct 的 output-complete 比 Logger 低 90.88%，未触发“慢 >25%”门限）。
+  - ⚠ Logger 基线路线（`printer.mode: disabled`）记录到 **1 次 heartbeat-stall 警告**（first heartbeat 243.398 s）；指挥官裁决为既有 LabAPI/LocalAdmin 输出管线在 10,000 条突发下的观察项，**非 Printer 回归**、不静默豁免、本轮不改产品，另案待 triage。allocations 仍 **UNVERIFIED**（Mono 计数器返回零，不视为无分配）。
+  - ❗ **PRN-C 未完成**：按指挥官列出的剩余项为 CLEAN-01（进行中）、MAN-TERMINAL-01（需可见终端）、REL-01/发布门禁。

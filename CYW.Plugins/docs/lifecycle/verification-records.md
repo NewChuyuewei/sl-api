@@ -403,3 +403,44 @@
 
 - **映射**：CYWS-PRN-007（聚合绕过提示）、CYWS-PRN-008/014（失败回退与“部分写入可能重复”警告）、PRNC-D-FAIL-01。
 - **结论**：✅ 聚合提示重证与 FAIL-01 故障注入均通过；PRNC-D-VOLUME-01 仍未验证，本记录不构成 PRN-C 或 Printer 0.2.0 的完整验收。
+
+## VR-026 PRN-C2：10,000 条高容量（D）— 2026-12-13
+
+- **候选与环境**：HEAD `8acc813`；`0CywApi.dll` SHA256 `A5A5193FCAEE7CD9A81DE55F7D45992BEDF4A1349AC18EDA90D6C19A715CFE23`；`CywApi.Core.dll` SHA256 `E2B966F2F0C0DBA1CF798AE1FA8A7595B2F8951D2274AAF660ABE56E1D11A01F`；QA 探针 SHA256 `6EBA29A8197B1B87C195FE84D0D8CFDC1E659B094064CD88835DEBB8AB9F73DF`。环境：SCP:SL **14.2.9**、LabAPI **1.1.7**、LocalAdmin **2.5.16**；headless、**0 玩家**、`--printStd`、颜色关闭。
+- **场景**：PRNC-D-VOLUME-01（10,000 条唯一记录的高容量轮）。Run A = direct stdout；Run B = Logger 路线（`printer.mode: disabled`，未注册 Printer 模块）。
+
+- **实测对比**：
+
+  | 指标 | Run A：direct stdout | Run B：Logger 路线（`printer.mode: disabled`） |
+  |---|---|---|
+  | 唯一记录数 | 10,000 | 10,000 |
+  | 生产者耗时（producer wall） | 21.898286 s | 0.253238 s |
+  | 首条记录 → VOLUME-COMPLETE | 22.198 s | 243.334 s |
+  | GC | 0/0/0 | 0/0/0 |
+  | retained delta | −12,288 bytes | +2,916,352 bytes |
+  | bypass | 0 | 0 |
+  | direct failures | 0 | 0 |
+  | 探针异常 | 0 | 0 |
+  | heartbeat-stall 警告 | 0 | **1** |
+  | first heartbeat | 22.958 s | 243.398 s |
+  | 排空后状态 | — | 服务器进入 idle |
+
+- **Exactly-once（两份被接受的捕获：direct 与 Logger）**：**10,000 IDs**，**0 missing / 0 duplicate / 0 malformed**；排序 ID 集 SHA256 `1899EC16689E0477AC35484F5CACEFC22E284A929C103400EF4F1638739ABA08`。
+- **日志捕获 SHA256**：
+  - direct：`F5B6D020B342CBBDC54AF0D7954C7667A447D8165E54AAA694715560EA58CC11`
+  - 被接受的 Logger：`AF3E9074910B9F7E33ACDC8CBCD0A0257F8FFC1A6260C6CFFE0FBE4BCF15306A`
+  - 被拒绝的初步 Logger 捕获：`F92CE1CC85AE4F409272EECA3EFE785A26D01D9A590C087FFB3425C43C74CCCD`（异步排空在 **9,868 IDs** 处截断；**不是**产品记录丢失）
+
+- **>25% 门限裁决**：端到端（A vs B，按 output-complete 口径）direct 比 Logger **低 90.88%**；因此“direct 路线慢 >25%”门限**未触发**（CYWS-PRN-019 的退化条款不适用）。
+- **allocations：UNVERIFIED**。Mono `GC.GetAllocatedBytesForCurrentThread` 返回零；**零不解释为无分配**。因此 PRN-019 要求的 Logger/stdout 分配对比尚不可用，不能写成零分配。
+
+- **heartbeat 观察与指挥官裁决**：
+  - **观察**：Run B 出现 **1** 次 heartbeat-stall 警告（first heartbeat 243.398 s）；Run A 为 **0** 次（22.958 s）。
+  - **初报历史**：tester 曾将该提示报告为待所有者裁决的容量阻塞项。
+  - **指挥官裁决（triage）**，原文：
+    > Run B registers no Printer module (mode disabled); the heartbeat delay therefore cannot be attributed to Printer code and is classified as an observation of the existing LabAPI/LocalAdmin output pipeline under a 10,000-record burst, not a Printer regression. PRNC-D-VOLUME-01 is PASS for the direct route on exactly-once, contiguity, memory, responsiveness (no stall in run A) and the 25% gate. The baseline Logger burst behavior is recorded as a separate non-blocking observation for future triage; it is not silently waived, and no product change is made in this round.
+  - **边界**：以上是**裁决**，不是已查明的根因。Run B 未注册 Printer 模块，使该延迟无法归因于 Printer 代码；但底层原因仍未确定，该基线观察项保留待后续 triage，**不得写成已解决**。裁决的 PASS 依据不含 allocations（见上）。
+
+- **证据位置**：`%TEMP%\opencode\prn-c2c`（可能被清理）；`analysis\BUG-PRNC2C-LOGGER-HEARTBEAT.md`；`analysis\results.json`。
+- **映射**：PRNC-D-VOLUME-01；CYWS-PRN-007/013/019。`requirements.md` 中对应证据状态列未在本轮更新（文件所有权限制），需由指挥官后续核对。
+- **结论**：✅ **PRNC-D-VOLUME-01 在 direct stdout 路线 PASS**（按指挥官裁决）；Logger 基线 heartbeat 观察已记录、非阻塞、未静默豁免。allocations 为 **UNVERIFIED**；本记录不表示 PRN-C 或 Printer 0.2.0 已完成验收。
