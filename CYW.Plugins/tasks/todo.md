@@ -354,3 +354,6 @@
   - 用户批准的 CYW 自有输出方案已登记为 CYWS-HLR-009、CYWS-PRN-001～020；五个 `printer.*` 配置键、计划文件与 PRNC-T/D 场景双向追溯齐备，所有实现证据均为 `待收集`。
   - 原 Phase 8.4 Printer 提前至当前 0.2.0 局部 M1–M3；不表示全局 M2 玩家/事件或 M8 其他工具完成。无独立运行时程序集、无全局接管，v0.1.0 tag/artifact 与认证保持不变。
   - 本次仅编辑 requirements/plan/todo/PLUGINS 四个文档，未创建代码、未构建、未运行服务器、未提交；编码可依照已登记任务开始，但不得据此宣称 built/tested/实机通过。
+- **2026-12-13（PRN-C2 聚合提示重证 + FAIL-01 故障注入）**
+  - ✅ 聚合绕过提示（round 1 + round 2 独立重建）与 PRNC-D-FAIL-01 已在候选 `0CywApi.dll` SHA256 `A5A5193FCAEE7CD9A81DE55F7D45992BEDF4A1349AC18EDA90D6C19A715CFE23`（HEAD `d08ce82`）上通过，证据归档 VR-025。
+  - 10,000 条高容量轮（PRNC-D-VOLUME-01）仍在进行：本记录**不**表示 PRN-C 完成，也不表示 Printer 0.2.0 已发布。

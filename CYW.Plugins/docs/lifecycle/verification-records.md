@@ -368,3 +368,38 @@
 - **运行时排除 / UNVERIFIED**：PRN-A **未执行目标服务器演示**。YAML 运行时 round-trip、Logger 实际告警发射、module/sink 生命周期、终端渲染及**全部 PRNC-D 场景**均未验证；不得把 Core 返回的告警类别/文本当作 Logger 已输出，也不得把 formatter 结果当作终端已正确显示。
 - **映射**：CYWS-PRN-018（PRNC-T-001..008 离服门禁）；其余 PRN 需求仅按 `requirements.md` 登记部分 Core 证据，整体继续等待运行时接入与验收。
 - **结论**：✅ **PRN-A 离服构建、测试、覆盖率、变异门禁及独立复评通过**；Printer 运行时特性与发布仍未验收。
+
+## VR-025 PRN-C2：聚合提示重证 + FAIL-01 故障注入（D）— 2026-12-13
+
+- **候选与环境**：候选 HEAD `d08ce8245470de9bd3dc451e67528c716257a1bd`；`0CywApi.dll` SHA256 `A5A5193FCAEE7CD9A81DE55F7D45992BEDF4A1349AC18EDA90D6C19A715CFE23`；`CywApi.Core.dll` SHA256 `E2B966F2F0C0DBA1CF798AE1FA8A7595B2F8951D2274AAF660ABE56E1D11A01F`；QA 探针 round-2 SHA256 `010545DF5D1525CF01CC7A952ABD9091D3632F16260CE7C7B0F17E2D3981D944`。环境：SCP:SL **14.2.9**、LabAPI **1.1.7**、LocalAdmin **2.5.16**；headless、**0 玩家**、`--printStd`。
+- **证据持久性说明**：原始临时证据可能被环境清理；**本记录即持久归档**，下列精确日志行与哈希为可复核对证据。round 1 的 PASS 曾先行报告，但其临时证据已被清理；round 2 独立重建了持久证据。
+
+- **PRN-C2 聚合绕过提示（D）**：✅ **PASS**（round 1 与 round 2 独立重建）。round 2 精确提示行：
+  ```
+  [2026-12-13 19:41:09.598 +08:00] [WARN] [0CywApi] [printer] direct stdout eligibility bypass aggregate: message_too_long=2, too_many_lines=1. Complete records used LabAPI Logger; record contents are omitted.
+  ```
+  - 配置间隔 **1 s**；实测提示延迟 **4.733194 s**；后一条记录之前提示数 **0**；提示总数 **1**；提示不含 run tag、载荷或密钥内容；提示后立即再次绕过**未产生第二条提示**。
+  - round-2 聚合日志 SHA256：`202D7660823F60E0C228CCB9331C2644860AD7D67C9A2D8236A4F733A7B10799`。
+
+- **PRNC-D-FAIL-01 direct sink 故障注入（D）**：✅ **PASS**。
+  - **方法**：QA 探针仅在 `try/finally` 内以 `Console.SetOut` 临时安装会抛 `IOException` 的 `TextWriter`；每个用例均按引用恢复原始 writer；未调用 `Console.SetError`、未改 `OutputEncoding`；**无产品代码改动**。
+  - **每个失败用例恰好一次的共同警告**：
+    ```
+    [printer] direct stdout write failed (IOException). A partial write may have occurred, so the Logger copy may duplicate output. The complete record was returned to Logger; direct sink is disabled for the rest of this enable cycle.
+    ```
+  - **(a) 首行失败**：失败载荷 Logger **×1**、direct **×0**；闩锁后记录 Logger **×1**；writer 恢复 **True**。
+  - **(b) 后段多行失败**：Logger 恰好各含 LINE1/LINE2/LINE3 **一次**；LINE1 另有 direct 部分写入 **一次**（预期）；警告 **×1**；**无递归**。
+  - **(c) 并发生产者**：A Logger **×1**、B Logger **×1**、direct **×0**；警告合计 **×1**；两个 join 均成功。
+  - **闩锁行为**：闩锁后进一步 direct 尝试 **0**（已计数）；回合重启**未**重置（重启后记录 Logger **×1**、重启后 direct 尝试 **0**）；全新服务器启用恢复 direct（`[STDOUT]` **×1**、Logger 镜像 **×0**），零失败警告。
+  - **异常扫描**：五次运行共 **0** 个探针异常/未处理插件堆栈签名。
+  - **日志 SHA256**：
+    - 首轮/round：`CB490097C4C74BEC74B0545BD28C92DA88DA8D264EF9584355948F6EBA84E0CA`
+    - 后段多行：`6015AE4ADE7FC6DE641B56DC574E59A1E7AC7AEAABFCBA7B7A60F5CDCDEEBDA2`
+    - 并发：`8FA5D578C4DA600006F7EAA6F165A7B4FA696CC315AE490020F1B5ED1762E4D4`
+    - 全新启用：`592F53E75434114CFBCFED10B741FF55A28ECF19BEE70C1B6A8F8FD9B6CAAB80`
+  - **UNVERIFIED（已披露）**：未能在不进行高风险系统改动的情况下令 `Console.Out` getter 本身失败；所有注入失败均发生在至少一次 `WriteLine` 尝试之后，并正确携带“可能部分写入”警告。
+  - **未包含**：10,000 条高容量测试（PRNC-D-VOLUME-01）是独立进行中的轮次，**本记录不声明其通过**。
+  - **清理证明**：本轮结束时仅启用候选；Printer 保持默认禁用；无 QA/第三方插件、配置或进程残留；仓库干净。
+
+- **映射**：CYWS-PRN-007（聚合绕过提示）、CYWS-PRN-008/014（失败回退与“部分写入可能重复”警告）、PRNC-D-FAIL-01。
+- **结论**：✅ 聚合提示重证与 FAIL-01 故障注入均通过；PRNC-D-VOLUME-01 仍未验证，本记录不构成 PRN-C 或 Printer 0.2.0 的完整验收。
