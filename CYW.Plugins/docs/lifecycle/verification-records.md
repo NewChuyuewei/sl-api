@@ -444,3 +444,22 @@
 - **证据位置**：`%TEMP%\opencode\prn-c2c`（可能被清理）；`analysis\BUG-PRNC2C-LOGGER-HEARTBEAT.md`；`analysis\results.json`。
 - **映射**：PRNC-D-VOLUME-01；CYWS-PRN-007/013/019。`requirements.md` 中对应证据状态列未在本轮更新（文件所有权限制），需由指挥官后续核对。
 - **结论**：✅ **PRNC-D-VOLUME-01 在 direct stdout 路线 PASS**（按指挥官裁决）；Logger 基线 heartbeat 观察已记录、非阻塞、未静默豁免。allocations 为 **UNVERIFIED**；本记录不表示 PRN-C 或 Printer 0.2.0 已完成验收。
+
+## VR-027 PRNC-D-CLEAN-01：仅 zip 净安装与双启动（D）— 2026-12-13
+
+- **候选与基线**：HEAD `c1ac3b2`（相对 QA 基线 `d08ce82` 仅文档增量）。认证二进制：`0CywApi.dll` SHA256 `A5A5193FCAEE7CD9A81DE55F7D45992BEDF4A1349AC18EDA90D6C19A715CFE23`；`CywApi.Core.dll` SHA256 `E2B966F2F0C0DBA1CF798AE1FA8A7595B2F8951D2274AAF660ABE56E1D11A01F`；`0Harmony.dll` 2.2.2。环境：SCP:SL **14.2.9** 专用服务器、LabAPI **1.1.7**。
+- **构建身份不匹配（方法论教训）**：在另一 HEAD 或另一目录重建得到不同字节（即使在同一提交的工作树中亦为 `0BC78980...` / `3DEEF49E...`），与“嵌入构建身份 + 路径相关的确定性”一致。**跨位置重建的字节同一性不可复现；只有已认证的部署二进制是权威。** 因此本轮不进入“重建→比对”循环：将已认证的部署 DLL 放入 `bin/Release`，运行官方 `packaging.ps1 -SkipBuild` 生成包（非手工拼装目录布局）。
+- **打包结果**：zip SHA256 `AA9F053DFC30C379FEEFE9D9C6E7388819A1AD100D01B8D8740E398045E08929`；条目恰好为 `plugins/global/0CywApi.dll`、`dependencies/global/CywApi.Core.dll`、`dependencies/global/0Harmony.dll`、`README-INSTALL.txt`；解压后三个 DLL 的哈希与认证值一致。
+- **仅 zip 净安装**：备份 LabAPI 状态；清空 `plugins/global` 与 `dependencies/global`；解压 zip。根目录已存在 `README-INSTALL.txt`，该单一条目在三个 DLL 写入后报“文件已存在”的 IOException（已披露；DLL 解压哈希已核验，不受影响）。
+- **启动 1（默认配置）**：候选正常加载；`[modules] 2/2 enabled`；`[printer]` 行 **0**；异常/ERROR 匹配 **0**。
+- **启动 2（`printer.mode: stdout` + 显示确认键 + `--printStd`）**：`[modules] 3/3 enabled`，含 `enabled: Printer`；捕获两条不同的诊断（节选，原文以日志为准）：
+  ```
+  CYW stdout route active.
+  [WARN] [printer] direct stdout is active: ordinary CywLog records are not mirrored ... To restore Logger-only output, set printer.mode: disabled ...
+  ```
+  异常/ERROR 匹配 **0**。
+- **恢复与清理**：重新部署认证候选（`A5A5193F...`，Core `E2B966F2...`）；Printer `mode: disabled`、确认键 false；工作树已移除；仓库干净；遗留服务器进程已终止（最终计数 **0**）。
+- **证据位置**：`%TEMP%\opencode\prn-clean-final2`（`01-default.log`、`02-stdout.log`、备份）。原始临时证据可能被清理；**本记录为持久归档**。
+- **诚实注记**：本轮净安装验证由指挥官在多次子代理基础设施失败后执行；是真实执行，但**不是独立 tester 的签署**。更早一次的失败尝试（压缩程序集加载缺失、插件未加载）**不构成证据**，未记为通过。
+- **映射**：PRNC-D-CLEAN-01；Windows 仅 zip 干净安装发布边界（同 VR-018）。`requirements.md` 证据状态列未在本轮更新（文件所有权限制），需由指挥官后续核对。
+- **结论**：✅ **通过**（附注：README 条目冲突 IOException 已披露；指挥官执行）。本记录不表示 PRN-C 或 Printer 0.2.0 已完成验收。

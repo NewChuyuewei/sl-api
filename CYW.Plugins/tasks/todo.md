@@ -361,3 +361,6 @@
   - ✅ 高容量轮完成并归档 VR-026：direct stdout 路线按指挥官裁决 **PASS**（10,000 条唯一记录；exactly-once、contiguity、memory、responsiveness 与 >25% 门限通过；direct 的 output-complete 比 Logger 低 90.88%，未触发“慢 >25%”门限）。
   - ⚠ Logger 基线路线（`printer.mode: disabled`）记录到 **1 次 heartbeat-stall 警告**（first heartbeat 243.398 s）；指挥官裁决为既有 LabAPI/LocalAdmin 输出管线在 10,000 条突发下的观察项，**非 Printer 回归**、不静默豁免、本轮不改产品，另案待 triage。allocations 仍 **UNVERIFIED**（Mono 计数器返回零，不视为无分配）。
   - ❗ **PRN-C 未完成**：按指挥官列出的剩余项为 CLEAN-01（进行中）、MAN-TERMINAL-01（需可见终端）、REL-01/发布门禁。
+- **2026-12-13（PRN-C2 仅 zip 净安装：PRNC-D-CLEAN-01）**
+  - ✅ PRNC-D-CLEAN-01 通过，证据归档 VR-027：认证候选经官方 `packaging.ps1 -SkipBuild` 打包（zip SHA256 `AA9F053D...`），清空插件目录后仅解压 zip 安装；双启动零异常/ERROR（默认 `[modules] 2/2`；`stdout` 模式 `3/3` 含 Printer）。已披露：根目录 `README-INSTALL.txt` 已存在导致该条目 IOException、本轮由指挥官执行。
+  - ❗ **PRN-C 仍未完成**：剩余 MAN-TERMINAL-01（需可见终端，用户侧）与 REL-01/发布门禁；本记录不表示 Printer 0.2.0 已验收或发布。
